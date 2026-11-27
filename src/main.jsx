@@ -2114,24 +2114,6 @@ function OffersPage() {
     if (!iso) return '—';
     return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
-  const exportColumns = isExisting
-    ? [
-        { header: 'Code', getValue: (r) => r.code || '—' },
-        { header: 'Name', getValue: (r) => r.name },
-        { header: 'Phone', getValue: (r) => r.phone2 || '—' },
-        { header: 'Place', getValue: (r) => r.place || '—' },
-        { header: 'Super Code', getValue: (r) => r.super_code || '—' },
-        { header: 'Client ID', getValue: (r) => r.client_id || '—' },
-        { header: 'Synced', getValue: (r) => formatDate(r.synced_at) },
-      ]
-    : [
-        { header: 'Name', getValue: (r) => r.name },
-        { header: 'Phone', getValue: (r) => r.phone },
-        { header: 'Email', getValue: (r) => r.email || '—' },
-        { header: 'Role', getValue: (r) => roleLabel(r.role) },
-        { header: 'Joined', getValue: (r) => formatDate(r.date_joined) },
-        { header: 'Status', getValue: (r) => r.is_active ? 'Active' : 'Inactive' },
-      ];
 
   return (
     <>
@@ -2216,7 +2198,7 @@ function OffersPage() {
                   <input type="checkbox" checked={selectedIds.includes(o.id)} onChange={() => toggleSelect(o.id)} />
                 </label>
                 <div className="offer-title-cell">
-                  {o.image && <img src={mediaUrl(o.image)} alt="" className="offer-thumb" />}
+                  {o.image && <img src={mediaUrl(o.image)} alt="" className="offer-thumb" onError={(event) => { event.currentTarget.hidden = true; }} />}
                   <div>
                     <strong>{o.title}</strong>
                     <span>{o.description}</span>
