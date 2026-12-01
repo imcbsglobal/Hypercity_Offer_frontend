@@ -188,9 +188,20 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
   const [selectedRatio, setSelectedRatio] = useState(aspect);
   const [autoCropSize, setAutoCropSize] = useState(null);
   const [freeCropSize, setFreeCropSize] = useState(null);
+  const [mediaSize, setMediaSize] = useState(null);
+  const [fullApplying, setFullApplying] = useState(false);
   const [resizeStart, setResizeStart] = useState(null);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
   const bodyRef = useRef(null);
+
+  const handleMediaLoaded = useCallback((size) => {
+    setMediaSize({
+      width: size.width,
+      height: size.height,
+      naturalWidth: size.naturalWidth || size.width,
+      naturalHeight: size.naturalHeight || size.height,
+    });
+  }, []);
 
   const onCropComplete = useCallback((_, area) => {
     setCroppedAreaPixels(area);
@@ -210,12 +221,26 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
   }, [selectedRatio, freeCropSize, autoCropSize]);
 
   useEffect(() => {
+    if (!freeCropSize || !mediaSize) return;
+    const maxWidth = mediaSize.width * zoom;
+    const maxHeight = mediaSize.height * zoom;
+    if (freeCropSize.width > maxWidth || freeCropSize.height > maxHeight) {
+      setFreeCropSize({
+        width: Math.min(freeCropSize.width, maxWidth),
+        height: Math.min(freeCropSize.height, maxHeight),
+      });
+    }
+  }, [freeCropSize, mediaSize, zoom]);
+
+  useEffect(() => {
     if (!resizeStart) return undefined;
     const handleMove = (e) => {
       const rect = bodyRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(rect.width, Math.max(60, resizeStart.width + (e.clientX - resizeStart.x) * 2));
-      const height = Math.min(rect.height, Math.max(60, resizeStart.height + (e.clientY - resizeStart.y) * 2));
+      const maxWidth = mediaSize ? mediaSize.width * zoom : rect.width;
+      const maxHeight = mediaSize ? mediaSize.height * zoom : rect.height;
+      const width = Math.min(maxWidth, Math.max(60, resizeStart.width + (e.clientX - resizeStart.x) * 2));
+      const height = Math.min(maxHeight, Math.max(60, resizeStart.height + (e.clientY - resizeStart.y) * 2));
       setFreeCropSize({ width, height });
     };
     const handleUp = () => setResizeStart(null);
@@ -225,13 +250,29 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
     };
-  }, [resizeStart]);
+  }, [resizeStart, mediaSize, zoom]);
 
   const handleRatioChange = (value) => {
     setSelectedRatio(value);
     setFreeCropSize(value === null && autoCropSize ? { ...autoCropSize } : null);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
+  };
+
+  const handleFullImage = async () => {
+    if (!mediaSize || fullApplying) return;
+    const width = mediaSize.naturalWidth || mediaSize.width;
+    const height = mediaSize.naturalHeight || mediaSize.height;
+    if (!width || !height) return;
+    setFullApplying(true);
+    try {
+      const blob = await getCroppedImg(imageSrc, { x: 0, y: 0, width, height });
+      setFullApplying(false);
+      onCrop(blob);
+    } catch (err) {
+      console.error('Full image failed', err);
+      setFullApplying(false);
+    }
   };
 
   const handleCrop = async (e) => {
@@ -258,9 +299,13 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
             image={imageSrc}
             crop={crop}
             zoom={zoom}
+            minZoom={1}
+            maxZoom={3}
             aspect={selectedRatio ?? aspect}
             cropSize={freeCropSize || undefined}
+            restrictPosition
             onCropSizeChange={onCropSizeChange}
+            onMediaLoaded={handleMediaLoaded}
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={onCropComplete}
@@ -285,6 +330,15 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
         </div>
         <div className="cropper-controls">
           <div className="cropper-ratio-row">
+            <button
+              type="button"
+              className="crop-ratio-button"
+              onClick={handleFullImage}
+              disabled={!mediaSize || fullApplying}
+              title={mediaSize ? `${mediaSize.naturalWidth} × ${mediaSize.naturalHeight}` : undefined}
+            >
+              {fullApplying ? 'Applying...' : 'Use Full Image'}
+            </button>
             {CROP_PRESETS.map((preset) => (
               <button
                 key={preset.label}

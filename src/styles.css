@@ -2926,6 +2926,11 @@ button {
   color: #fff;
 }
 
+.crop-ratio-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .cropper-zoom-row {
   display: flex;
   align-items: center;
