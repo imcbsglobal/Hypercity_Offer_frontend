@@ -2875,7 +2875,7 @@ function AccountUsersPage() {
             description={isExisting ? 'No acc-master records match the current filters.' : 'No accounts_user records match the current filters.'}
           />
         ) : (
-          <div className="customer-table">
+          <div className={`customer-table ${isExisting ? '' : 'app-users-table'}`}>
             <div className="customer-table-head">
               {isExisting ? (
                 <>
@@ -2923,13 +2923,13 @@ function AccountUsersPage() {
                         <span>{row.first_name || row.last_name ? `${row.first_name || ''} ${row.last_name || ''}`.trim() : row.role}</span>
                       </div>
                     </div>
-                    <span>{row.phone}</span>
-                    <span className={`customer-place staff-role ${row.role === 'CUSTOMER' ? 'role-mkt' : 'role-mgr'}`}>
+                    <span className="customer-cell customer-phone" data-label="Phone">{row.phone || '-'}</span>
+                    <span className={`customer-cell customer-role customer-place staff-role ${row.role === 'CUSTOMER' ? 'role-mkt' : 'role-mgr'}`} data-label="Role">
                       {roleLabel(row.role)}
                     </span>
-                    <span className="customer-client">{row.email || '—'}</span>
-                    <span>{formatDate(row.date_joined)}</span>
-                    <span className={`status ${!row.is_active ? 'pending' : ''}`}>{row.is_active ? 'Active' : 'Inactive'}</span>
+                    <span className="customer-cell customer-email customer-client" data-label="Email" title={row.email || ''}>{row.email || '-'}</span>
+                    <span className="customer-cell customer-joined" data-label="Joined">{formatDate(row.date_joined)}</span>
+                    <span className={`customer-cell customer-status status ${!row.is_active ? 'pending' : ''}`} data-label="Status">{row.is_active ? 'Active' : 'Inactive'}</span>
                   </>
                 )}
               </div>
