@@ -1579,7 +1579,7 @@ function BranchCheckDropdown({ selected, onChange, branches: suppliedBranches })
         <span>{selected.length ? `${selected.length} branch${selected.length > 1 ? 'es' : ''} selected` : 'Choose branches'}</span>
         <ChevronDown size={16} />
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="branch-dropdown-menu">
           {branches.map((b) => (
             <label key={b.id} className="branch-dropdown-item">
@@ -3444,7 +3444,7 @@ function BannersPage() {
   );
 }
 
-function UserSelectDropdown({ selectedUser, onChange }) {
+function UserSelectDropdown({ selectedUser, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState([]);
   const [query, setQuery] = useState('');
@@ -3482,7 +3482,7 @@ function UserSelectDropdown({ selectedUser, onChange }) {
 
   return (
     <div className="branch-dropdown" ref={ref}>
-      <button type="button" className="branch-dropdown-toggle" onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="branch-dropdown-toggle" disabled={disabled} onClick={() => setOpen((v) => !v)}>
         <span className="user-select-label">{label}</span>
         <ChevronDown size={16} />
       </button>
@@ -3521,7 +3521,6 @@ function NotificationFormModal({ onClose, onSaved }) {
     body: '',
     type: 'COMMON',
     linked_offer: '',
-    is_active: true,
     image: null,
   });
   const [audience, setAudience] = useState('all');
@@ -3545,10 +3544,6 @@ function NotificationFormModal({ onClose, onSaved }) {
       setImagePreview(file ? URL.createObjectURL(file) : null);
       return;
     }
-    if (field === 'is_active') {
-      setForm((prev) => ({ ...prev, is_active: event.target.checked }));
-      return;
-    }
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
   };
 
@@ -3565,7 +3560,7 @@ function NotificationFormModal({ onClose, onSaved }) {
       body.append('title', form.title.trim());
       body.append('body', form.body.trim());
       body.append('type', form.type);
-      body.append('is_active', form.is_active ? 'true' : 'false');
+      body.append('is_active', 'true');
       if (form.linked_offer) body.append('linked_offer', form.linked_offer);
       if (form.image) body.append('image', form.image);
       if (audience === 'user') body.append('user_id', String(selectedUser.id));
@@ -3602,76 +3597,74 @@ function NotificationFormModal({ onClose, onSaved }) {
 
         {error && <p className="notification-form-error">{error}</p>}
 
-        <div className="notification-form-grid notification-form-single">
-          <label className="modal-field">
-            <span>Title</span>
-            <input value={form.title} onChange={handleChange('title')} maxLength="200" placeholder="Notification title" required />
-          </label>
-
-          <label className="modal-field">
-            <span>Message</span>
-            <textarea value={form.body} onChange={handleChange('body')} rows="4" placeholder="Write your message..." required />
-          </label>
-
-          <div className="notification-two-col">
+        <div className="notification-form-grid notification-form-panels">
+          <div className="notification-form-panel">
             <label className="modal-field">
-              <span>Notification Type</span>
-              <select className="modal-select" value={form.type} onChange={handleChange('type')}>
-                <option value="COMMON">Common</option>
-                <option value="OFFER">Offer</option>
-                <option value="PROMO">Promo</option>
-              </select>
+              <span>Title</span>
+              <input value={form.title} onChange={handleChange('title')} maxLength="200" placeholder="Notification title" required />
             </label>
-            <label className="modal-field">
-              <span>Linked Offer (optional)</span>
-              <select className="modal-select" value={form.linked_offer} onChange={handleChange('linked_offer')}>
-                <option value="">No linked offer</option>
-                {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
-              </select>
-            </label>
-          </div>
 
-          <div className="modal-field">
-            <span>Send To</span>
-            <div className="notification-audience-cards">
-              <label className={`notification-audience-card ${audience === 'all' ? 'active' : ''}`}>
-                <input type="radio" name="audience" value="all" checked={audience === 'all'} onChange={() => { setAudience('all'); setError(''); }} />
-                <span className="notification-audience-card-title">All users</span>
-                <span className="notification-audience-card-sub">Send to all registered users</span>
+            <label className="modal-field">
+              <span>Message</span>
+              <textarea value={form.body} onChange={handleChange('body')} rows="4" placeholder="Write your message..." required />
+            </label>
+
+            <div className="notification-two-col">
+              <label className="modal-field">
+                <span>Notification Type</span>
+                <select className="modal-select" value={form.type} onChange={handleChange('type')}>
+                  <option value="COMMON">Common</option>
+                  <option value="OFFER">Offer</option>
+                  <option value="PROMO">Promo</option>
+                </select>
               </label>
-              <label className={`notification-audience-card ${audience === 'user' ? 'active' : ''}`}>
-                <input type="radio" name="audience" value="user" checked={audience === 'user'} onChange={() => { setAudience('user'); setError(''); }} />
-                <span className="notification-audience-card-title">Specific user</span>
-                <span className="notification-audience-card-sub">Pick one user from the list</span>
+              <label className="modal-field">
+                <span>Linked Offer (optional)</span>
+                <select className="modal-select" value={form.linked_offer} onChange={handleChange('linked_offer')}>
+                  <option value="">No linked offer</option>
+                  {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
+                </select>
               </label>
             </div>
-          </div>
 
-          {audience === 'user' && (
-            <label className="modal-field notification-user-field">
-              <span>Select User</span>
-              <UserSelectDropdown selectedUser={selectedUser} onChange={setSelectedUser} />
-              {selectedUser && (
-                <div className="notification-selected-user">
-                  <strong>{selectedUser.name || 'Unnamed user'}</strong>
-                  <span>{selectedUser.phone}{selectedUser.email ? ` • ${selectedUser.email}` : ''}</span>
-                </div>
-              )}
-            </label>
-          )}
-
-          <div className="notification-two-col notification-bottom-row">
             <label className="modal-field">
               <span>Image (optional)</span>
               <input type="file" accept="image/*" onChange={handleChange('image')} />
             </label>
-            <label className="modal-check notification-active-check">
-              <input type="checkbox" checked={form.is_active} onChange={handleChange('is_active')} />
-              <span>Active</span>
-            </label>
+
+            {imagePreview && <img src={imagePreview} alt="Notification preview" className="notification-preview" />}
           </div>
 
-          {imagePreview && <img src={imagePreview} alt="Notification preview" className="notification-preview" />}
+          <div className="notification-form-panel notification-recipient-panel">
+            <div className="modal-field">
+              <span>Send To</span>
+              <div className="notification-audience-cards">
+                <label className={`notification-audience-card ${audience === 'all' ? 'active' : ''}`}>
+                  <input type="radio" name="audience" value="all" checked={audience === 'all'} onChange={() => { setAudience('all'); setError(''); }} />
+                  <span className="notification-audience-card-title">All users</span>
+                  <span className="notification-audience-card-sub">Send to all registered users</span>
+                </label>
+                <label className={`notification-audience-card ${audience === 'user' ? 'active' : ''}`}>
+                  <input type="radio" name="audience" value="user" checked={audience === 'user'} onChange={() => { setAudience('user'); setError(''); }} />
+                  <span className="notification-audience-card-title">Specific user</span>
+                  <span className="notification-audience-card-sub">Pick one user from the list</span>
+                </label>
+              </div>
+            </div>
+
+            <label className="modal-field notification-user-field">
+              <span>Select User</span>
+              <UserSelectDropdown
+                selectedUser={selectedUser}
+                onChange={setSelectedUser}
+                disabled={audience !== 'user'}
+              />
+              <span className="notification-user-hint">
+                {audience === 'user' ? 'Search by name or phone to choose a recipient.' : 'Choose Specific user to enable recipient selection.'}
+              </span>
+            </label>
+
+          </div>
         </div>
 
         <div className="modal-actions">
