@@ -3444,6 +3444,77 @@ function BannersPage() {
   );
 }
 
+function UserSelectDropdown({ selectedUser, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ page: '1' });
+        if (query.trim()) params.set('search', query.trim());
+        const res = await apiFetch(`/api/users/?${params}`);
+        const data = await res.json();
+        setUsers((data.results || []).filter((u) => u.is_active));
+      } catch {
+        setUsers([]);
+      } finally {
+        setLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [open, query]);
+
+  const label = selectedUser
+    ? `${selectedUser.name || 'User'} (${selectedUser.phone || selectedUser.id})`
+    : 'Select user';
+
+  return (
+    <div className="branch-dropdown" ref={ref}>
+      <button type="button" className="branch-dropdown-toggle" onClick={() => setOpen((v) => !v)}>
+        <span className="user-select-label">{label}</span>
+        <ChevronDown size={16} />
+      </button>
+      {open && (
+        <div className="branch-dropdown-list user-select-list">
+          <div className="user-select-search">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name or phone..."
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+          {loading && <p className="branch-dropdown-empty">Loading users...</p>}
+          {!loading && users.length === 0 && <p className="branch-dropdown-empty">No users found</p>}
+          {!loading && users.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              className={`user-select-item ${selectedUser?.id === u.id ? 'selected' : ''}`}
+              onClick={() => { onChange(u); setOpen(false); }}
+            >
+              <span className="user-select-name">{u.name || 'Unnamed'}</span>
+              <span className="user-select-phone">{u.phone}{u.email ? ` • ${u.email}` : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function NotificationFormModal({ onClose, onSaved }) {
   const [form, setForm] = useState({
     title: '',
@@ -3453,22 +3524,18 @@ function NotificationFormModal({ onClose, onSaved }) {
     is_active: true,
     image: null,
   });
-  const [sendToAll, setSendToAll] = useState(true);
-  const [selectedBranchIds, setSelectedBranchIds] = useState([]);
-  const [branches, setBranches] = useState([]);
+  const [audience, setAudience] = useState('all');
+  const [selectedUser, setSelectedUser] = useState(null);
   const [offers, setOffers] = useState([]);
   const [imagePreview, setImagePreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      apiFetch('/api/branches/').then((res) => res.json()),
-      apiFetch('/api/offers/admin_all/').then((res) => res.json()),
-    ]).then(([branchData, offerData]) => {
-      setBranches(branchData.results || branchData || []);
-      setOffers(offerData.results || offerData || []);
-    }).catch(() => setError('Could not load branches and offers.'));
+    apiFetch('/api/offers/admin_all/')
+      .then((res) => res.json())
+      .then((offerData) => setOffers(offerData.results || offerData || []))
+      .catch(() => setError('Could not load offers.'));
   }, []);
 
   const handleChange = (field) => (event) => {
@@ -3491,6 +3558,9 @@ function NotificationFormModal({ onClose, onSaved }) {
     setError('');
 
     try {
+      if (audience === 'user' && !selectedUser?.id) {
+        throw new Error('Please select a user.');
+      }
       const body = new FormData();
       body.append('title', form.title.trim());
       body.append('body', form.body.trim());
@@ -3498,15 +3568,20 @@ function NotificationFormModal({ onClose, onSaved }) {
       body.append('is_active', form.is_active ? 'true' : 'false');
       if (form.linked_offer) body.append('linked_offer', form.linked_offer);
       if (form.image) body.append('image', form.image);
-      if (!sendToAll) selectedBranchIds.forEach((id) => body.append('target_branches', id));
+      if (audience === 'user') body.append('user_id', String(selectedUser.id));
 
-      const res = await apiFetch('/api/notifications/', { method: 'POST', body });
+      const endpoint = audience === 'user' ? '/api/notifications/send-to-user/' : '/api/notifications/';
+      const res = await apiFetch(endpoint, { method: 'POST', body });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        let message = 'Could not send notification.';
-        try { message = JSON.stringify(await res.json()); } catch {}
-        throw new Error(message);
+        throw new Error(typeof data === 'string' ? data : (data.detail || JSON.stringify(data) || 'Could not send notification.'));
       }
-      onSaved();
+      if (audience === 'user' && data.push_sent === false) {
+        window.__showToast?.('Notification saved. Push not sent (user has no FCM token).');
+      } else {
+        window.__showToast?.(audience === 'user' ? 'Notification sent to selected user.' : 'Notification sent to all users.');
+      }
+      onSaved(data);
     } catch (err) {
       setError(err.message || 'Could not send notification.');
     } finally {
@@ -3516,32 +3591,29 @@ function NotificationFormModal({ onClose, onSaved }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <form className="modal-card notification-modal-card" onClick={(event) => event.stopPropagation()} onSubmit={handleSubmit}>
+      <form className="modal-card notification-modal-card notification-modal-clean" onClick={(event) => event.stopPropagation()} onSubmit={handleSubmit}>
         <div className="modal-head">
-          <h3>Send Notification</h3>
+          <div>
+            <p className="notification-modal-kicker">Customer Messaging</p>
+            <h3>Send Notification</h3>
+          </div>
           <button type="button" className="profile-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
 
         {error && <p className="notification-form-error">{error}</p>}
 
-        <div className="notification-form-grid">
-          <div>
-            <label className="modal-field">
-              <span>Title</span>
-              <input value={form.title} onChange={handleChange('title')} maxLength="200" required />
-            </label>
-            <label className="modal-field">
-              <span>Message</span>
-              <textarea value={form.body} onChange={handleChange('body')} rows="5" required />
-            </label>
-            <label className="modal-field">
-              <span>Image</span>
-              <input type="file" accept="image/*" onChange={handleChange('image')} />
-            </label>
-            {imagePreview && <img src={imagePreview} alt="Notification preview" className="notification-preview" />}
-          </div>
+        <div className="notification-form-grid notification-form-single">
+          <label className="modal-field">
+            <span>Title</span>
+            <input value={form.title} onChange={handleChange('title')} maxLength="200" placeholder="Notification title" required />
+          </label>
 
-          <div>
+          <label className="modal-field">
+            <span>Message</span>
+            <textarea value={form.body} onChange={handleChange('body')} rows="4" placeholder="Write your message..." required />
+          </label>
+
+          <div className="notification-two-col">
             <label className="modal-field">
               <span>Notification Type</span>
               <select className="modal-select" value={form.type} onChange={handleChange('type')}>
@@ -3551,33 +3623,61 @@ function NotificationFormModal({ onClose, onSaved }) {
               </select>
             </label>
             <label className="modal-field">
-              <span>Linked Offer</span>
+              <span>Linked Offer (optional)</span>
               <select className="modal-select" value={form.linked_offer} onChange={handleChange('linked_offer')}>
                 <option value="">No linked offer</option>
                 {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
               </select>
             </label>
-            <label className="modal-check notification-audience-toggle">
-              <input type="checkbox" checked={sendToAll} onChange={(event) => setSendToAll(event.target.checked)} />
-              <span>Send to all users with FCM tokens</span>
-            </label>
-            {!sendToAll && (
-              <label className="modal-field">
-                <span>Target Branches</span>
-                <BranchCheckDropdown selected={selectedBranchIds} onChange={setSelectedBranchIds} branches={branches} />
+          </div>
+
+          <div className="modal-field">
+            <span>Send To</span>
+            <div className="notification-audience-cards">
+              <label className={`notification-audience-card ${audience === 'all' ? 'active' : ''}`}>
+                <input type="radio" name="audience" value="all" checked={audience === 'all'} onChange={() => { setAudience('all'); setError(''); }} />
+                <span className="notification-audience-card-title">All users</span>
+                <span className="notification-audience-card-sub">Send to all registered users</span>
               </label>
-            )}
-            <label className="modal-check">
+              <label className={`notification-audience-card ${audience === 'user' ? 'active' : ''}`}>
+                <input type="radio" name="audience" value="user" checked={audience === 'user'} onChange={() => { setAudience('user'); setError(''); }} />
+                <span className="notification-audience-card-title">Specific user</span>
+                <span className="notification-audience-card-sub">Pick one user from the list</span>
+              </label>
+            </div>
+          </div>
+
+          {audience === 'user' && (
+            <label className="modal-field notification-user-field">
+              <span>Select User</span>
+              <UserSelectDropdown selectedUser={selectedUser} onChange={setSelectedUser} />
+              {selectedUser && (
+                <div className="notification-selected-user">
+                  <strong>{selectedUser.name || 'Unnamed user'}</strong>
+                  <span>{selectedUser.phone}{selectedUser.email ? ` • ${selectedUser.email}` : ''}</span>
+                </div>
+              )}
+            </label>
+          )}
+
+          <div className="notification-two-col notification-bottom-row">
+            <label className="modal-field">
+              <span>Image (optional)</span>
+              <input type="file" accept="image/*" onChange={handleChange('image')} />
+            </label>
+            <label className="modal-check notification-active-check">
               <input type="checkbox" checked={form.is_active} onChange={handleChange('is_active')} />
               <span>Active</span>
             </label>
           </div>
+
+          {imagePreview && <img src={imagePreview} alt="Notification preview" className="notification-preview" />}
         </div>
 
         <div className="modal-actions">
           <button type="button" className="small-button" onClick={onClose}>Cancel</button>
           <button type="submit" className="primary-button modal-submit" disabled={saving}>
-            <Bell size={16} /> {saving ? 'Sending...' : 'Send Notification'}
+            <Bell size={16} /> {saving ? 'Sending...' : audience === 'user' ? 'Send to User' : 'Send to All Users'}
           </button>
         </div>
       </form>
@@ -3675,7 +3775,10 @@ function NotificationsPage() {
                     <span className={`notification-type type-${notification.type.toLowerCase()}`}>{notification.type}</span>
                   </div>
                   <p>{notification.body}</p>
-                  <span>{new Date(notification.sent_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <span>
+                    {notification.target_user ? `To: ${notification.target_user_name || 'User'} (${notification.target_user_phone || notification.target_user}) • ` : 'To: Audience • '}
+                    {new Date(notification.sent_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
                 </div>
                 <button className="notification-delete" onClick={() => setDeleteTarget(notification)} aria-label={`Delete ${notification.title}`} title="Delete">
                   <Trash2 size={16} />
@@ -3689,7 +3792,7 @@ function NotificationsPage() {
       {modalOpen && (
         <NotificationFormModal
           onClose={() => setModalOpen(false)}
-          onSaved={() => { setModalOpen(false); fetchNotifications(); window.__showToast?.('Notification sent successfully.'); }}
+          onSaved={() => { setModalOpen(false); fetchNotifications(); }}
         />
       )}
 
