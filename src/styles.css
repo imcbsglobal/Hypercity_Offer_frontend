@@ -39,6 +39,16 @@ body {
   background: #fff;
 }
 
+.login-corner-logo {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  z-index: 2;
+}
+
 button {
   border: 0;
   font: inherit;
@@ -511,19 +521,14 @@ button {
 }
 
 .brand {
-  height: 32px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: #526078;
-  font-weight: 600;
-  margin: 0 0 24px 18px;
+  margin: 0 0 24px 14px;
 }
 
 .brand-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  height: 38px;
+  width: auto;
   object-fit: contain;
 }
 
@@ -2739,7 +2744,13 @@ button {
   }
 
   .login-card {
-    padding: 36px 24px 44px;
+    padding: 72px 24px 44px;
+  }
+
+  .login-corner-logo {
+    top: 20px;
+    left: 20px;
+    height: 38px;
   }
 
   .search-overlay {

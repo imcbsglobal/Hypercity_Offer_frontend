@@ -488,10 +488,10 @@ function LoginPage({ onLogin }) {
 
   return (
     <main className="login-page">
+      <img src="/assets/hypersaver-01.png" alt="Hyper Saver" className="login-corner-logo" />
       <section className="login-shell">
         <form className="login-card" onSubmit={handleSubmit}>
           <div className="login-card-head">
-            <img src="/assets/logo-hyp.png" alt="Hyper City" className="login-logo" />
             <div>
               <p>Welcome back</p>
               <h2>Sign in to dashboard</h2>
@@ -579,9 +579,7 @@ function Sidebar({ activePage, onNavigate, navItems, editMode, onToggleEdit, onR
   return (
     <aside className={`sidebar ${editMode ? 'editing' : ''}`}>
       <div className="brand">
-        <img src="/assets/logo-hyp.png" alt="Hyper City" className="brand-logo" />
-        <span>Hyper City</span>
-        <ChevronDown size={13} />
+        <img src="/assets/hypersaver-01.png" alt="Hyper Saver" className="brand-logo" />
       </div>
       <nav className="nav-list" aria-label="Main navigation">
         {navItems.map(({ icon: Icon, label }, index) => (
