@@ -1543,7 +1543,7 @@ function DashboardPage({ authData, onNavigate }) {
   );
 }
 
-function BranchCheckDropdown({ selected, onChange, branches: suppliedBranches }) {
+function BranchCheckDropdown({ selected, onChange, branches: suppliedBranches, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [fetchedBranches, setFetchedBranches] = useState([]);
   const ref = useRef(null);
@@ -1573,7 +1573,7 @@ function BranchCheckDropdown({ selected, onChange, branches: suppliedBranches })
 
   return (
     <div className="branch-dropdown" ref={ref}>
-      <button type="button" className="branch-dropdown-trigger" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="branch-dropdown-trigger" disabled={disabled} onClick={() => setOpen((o) => !o)}>
         <span>{selected.length ? `${selected.length} branch${selected.length > 1 ? 'es' : ''} selected` : 'Choose branches'}</span>
         <ChevronDown size={16} />
       </button>
