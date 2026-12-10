@@ -1641,6 +1641,76 @@ button {
   box-shadow: 0 0 0 3px rgba(71, 124, 255, 0.1);
 }
 
+.offer-image-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.offer-image-row input[type="file"] {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 6px 10px;
+  border: 1px dashed #b9e3cd;
+  border-radius: 14px;
+  background: #f4fbf7;
+  color: #65708b;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.offer-image-row input[type="file"]::file-selector-button {
+  height: 34px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--green);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.offer-image-row input[type="file"]:hover::file-selector-button {
+  filter: brightness(0.94);
+}
+
+.offer-image-row input[type="file"]:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(33, 167, 101, 0.14);
+  outline: 0;
+}
+
+.offer-image-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f4f6fc;
+}
+
+.offer-image-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.offer-image-thumb .offer-preview-remove {
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+}
+
 .offer-preview {
   display: block;
   height: 220px;

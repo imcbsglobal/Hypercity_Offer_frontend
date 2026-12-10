@@ -1600,7 +1600,7 @@ function OfferFormModal({ mode, offer, onClose, onSaved }) {
     start_date: offer?.start_date ? offer.start_date.slice(0, 16) : '',
     end_date: offer?.end_date ? offer.end_date.slice(0, 16) : '',
     terms_conditions: offer?.terms_conditions || '',
-    is_active: offer?.is_active ?? true,
+    is_active: true,
   });
   const [selectedBranchIds, setSelectedBranchIds] = useState(offer?.branch_ids || []);
   const [imagePreview, setImagePreview] = useState(offer?.image ? mediaUrl(offer.image) : null);
@@ -1696,26 +1696,24 @@ function OfferFormModal({ mode, offer, onClose, onSaved }) {
 
             <label className="modal-field">
               <span>Description</span>
-              <textarea className="modal-textarea" value={form.description} onChange={handleChange('description')} rows={3} />
+              <input type="text" value={form.description} onChange={handleChange('description')} />
             </label>
 
             <label className="modal-field">
               <span>Image</span>
-              <input type="file" accept="image/*" onChange={handleChange('image')} />
-              {imagePreview && (
-                <div className="offer-preview-wrap">
-                  <img src={imagePreview} alt="Preview" className="offer-preview" />
-                  <button type="button" className="offer-preview-remove" onClick={() => { setForm((prev) => ({ ...prev, image: null })); setImagePreview(null); }}>
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
+              <div className="offer-image-row">
+                <input type="file" accept="image/*" onChange={handleChange('image')} />
+                {imagePreview && (
+                  <div className="offer-image-thumb">
+                    <img src={imagePreview} alt="Preview" />
+                    <button type="button" className="offer-preview-remove" onClick={() => { setForm((prev) => ({ ...prev, image: null })); setImagePreview(null); }}>
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </label>
 
-            <label className="modal-field">
-              <span>Terms & Conditions</span>
-              <textarea className="modal-textarea" value={form.terms_conditions} onChange={handleChange('terms_conditions')} rows={3} />
-            </label>
           </div>
 
           <div className="offer-form-right">
@@ -1732,11 +1730,6 @@ function OfferFormModal({ mode, offer, onClose, onSaved }) {
             <label className="modal-field">
               <span>Branches</span>
               <BranchCheckDropdown selected={selectedBranchIds} onChange={setSelectedBranchIds} />
-            </label>
-
-            <label className="modal-check">
-              <input type="checkbox" checked={form.is_active} onChange={handleChange('is_active')} />
-              <span>Active</span>
             </label>
           </div>
         </div>
