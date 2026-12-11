@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import Cropper from 'react-easy-crop';
 import * as XLSX from 'xlsx';
@@ -335,7 +335,7 @@ function ImageCropperModal({ imageSrc, aspect, onCrop, onCancel }) {
               className="crop-ratio-button"
               onClick={handleFullImage}
               disabled={!mediaSize || fullApplying}
-              title={mediaSize ? `${mediaSize.naturalWidth} × ${mediaSize.naturalHeight}` : undefined}
+              title={mediaSize ? `${mediaSize.naturalWidth} Ã— ${mediaSize.naturalHeight}` : undefined}
             >
               {fullApplying ? 'Applying...' : 'Use Full Image'}
             </button>
@@ -652,7 +652,7 @@ function ProfilePanel({ authData, onClose }) {
               </div>
               <div className="profile-field">
                 <Mail size={16} />
-                <span>{user.email || '—'}</span>
+                <span>{user.email || 'â€”'}</span>
               </div>
               <div className="profile-field">
                 <Users size={16} />
@@ -782,7 +782,7 @@ function GlobalSearch({ onClose, onNavigate }) {
                   {o.image ? <img src={mediaUrl(o.image)} alt="" className="search-result-thumb" /> : <span className="search-result-avatar">{o.title?.[0] || 'O'}</span>}
                   <div>
                     <strong>{o.title}</strong>
-                    <span>{o.discount_type === 'PERCENT' ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`}</span>
+                    <span>{o.discount_type === 'PERCENT' ? `${o.discount_value}% OFF` : `â‚¹${o.discount_value} OFF`}</span>
                   </div>
                 </button>
               ))}
@@ -1506,7 +1506,7 @@ function DashboardPage({ authData, onNavigate }) {
     <>
       <div className="hero-row">
         <div>
-          <p>Welcome back, {authData.user.name}!👋</p>
+          <p>Welcome back, {authData.user.name}!ðŸ‘‹</p>
           <h2>Manage offers across all branches<br />and grow your business.</h2>
         </div>
         <div className="filters">
@@ -1932,7 +1932,7 @@ function OfferCalendar({ offers, onRefresh, onEditOffer }) {
 
   const weekLabel = () => {
     const opts = { day: 'numeric', month: 'short', year: 'numeric' };
-    return `${days[0].toLocaleDateString('en-IN', opts)} — ${days[6].toLocaleDateString('en-IN', opts)}`;
+    return `${days[0].toLocaleDateString('en-IN', opts)} â€” ${days[6].toLocaleDateString('en-IN', opts)}`;
   };
 
   return (
@@ -2156,7 +2156,7 @@ function OffersPage() {
   ];
 
   const formatDate = (iso) => {
-    if (!iso) return '—';
+    if (!iso) return 'â€”';
     return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
@@ -2435,7 +2435,7 @@ function StaffFormModal({ mode, staff, onClose, onSaved }) {
                 </div>
               ) : (
                 <div className="password-change-row">
-                  <span className="password-masked">••••••••</span>
+                  <span className="password-masked">â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢</span>
                   <button
                     type="button"
                     className="small-button"
@@ -2617,7 +2617,7 @@ function UsersPage() {
   };
 
   const formatDate = (iso) => {
-    if (!iso) return '—';
+    if (!iso) return 'â€”';
     return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
@@ -2640,8 +2640,8 @@ function UsersPage() {
             { header: 'Name', getValue: (r) => r.name },
             { header: 'Phone', getValue: (r) => r.phone },
             { header: 'Role', getValue: (r) => r.role === 'BRANCH_MGR' ? 'Branch Manager' : 'Marketing' },
-            { header: 'Branch', getValue: (r) => r.managed_branch_name || '—' },
-            { header: 'Joined', getValue: (r) => r.date_joined ? new Date(r.date_joined).toLocaleDateString('en-IN') : '—' },
+            { header: 'Branch', getValue: (r) => r.managed_branch_name || 'â€”' },
+            { header: 'Joined', getValue: (r) => r.date_joined ? new Date(r.date_joined).toLocaleDateString('en-IN') : 'â€”' },
             { header: 'Status', getValue: (r) => r.is_active ? 'Active' : 'Inactive' },
           ], 'staff')}>
             <Download size={16} /> Export
@@ -2695,7 +2695,7 @@ function UsersPage() {
                   {s.role === 'BRANCH_MGR' ? <Store size={13} /> : <ShieldCheck size={13} />}
                   {roleLabel(s.role)}
                 </span>
-                <span className="staff-branch">{s.managed_branch_name || '—'}</span>
+                <span className="staff-branch">{s.managed_branch_name || 'â€”'}</span>
                 <span className="staff-joined">{formatDate(s.date_joined)}</span>
                 <span className="staff-status-cell">
                   <span className={`status ${!s.is_active ? 'pending' : ''}`}>{s.is_active ? 'Active' : 'Inactive'}</span>
@@ -2804,11 +2804,55 @@ function AccountUsersPage() {
     if (value === 'BRANCH_MGR') return 'Branch Manager';
     if (value === 'SUPER_ADMIN') return 'Super Admin';
     if (value === 'MARKETING') return 'Marketing';
-    return value;
+    return value || '';
   };
   const formatDate = (iso) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  const exportColumns = isExisting
+    ? [
+        { header: 'Code', getValue: (r) => r.code || '' },
+        { header: 'Name', getValue: (r) => r.name || '' },
+        { header: 'Phone', getValue: (r) => r.phone2 || '' },
+        { header: 'Place', getValue: (r) => r.place || '' },
+        { header: 'Super Code', getValue: (r) => r.super_code || '' },
+        { header: 'Synced', getValue: (r) => (r.synced_at ? new Date(r.synced_at).toLocaleString('en-IN') : '') },
+      ]
+    : [
+        { header: 'Name', getValue: (r) => r.name || '' },
+        { header: 'Phone', getValue: (r) => r.phone || '' },
+        { header: 'Role', getValue: (r) => roleLabel(r.role) },
+        { header: 'Email', getValue: (r) => r.email || '' },
+        { header: 'Joined', getValue: (r) => (r.date_joined ? new Date(r.date_joined).toLocaleString('en-IN') : '') },
+        { header: 'Status', getValue: (r) => (r.is_active ? 'Active' : 'Inactive') },
+      ];
+
+  const handleExport = async () => {
+    try {
+      const all = [];
+      let p = 1;
+      let count = 0;
+      do {
+        const params = new URLSearchParams({ page: String(p) });
+        if (search) params.set('search', search);
+        if (!isExisting && role) params.set('role', role);
+        const url = isExisting ? `${ACC_MASTER_API_URL}?${params}` : `/api/users/?${params}`;
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
+        const data = await res.json();
+        const pageRows = data.results || [];
+        all.push(...pageRows);
+        count = data.count || 0;
+        p += 1;
+        if (pageRows.length === 0) break;
+      } while (all.length < count);
+      exportToExcel(all, exportColumns, isExisting ? 'existing-customers' : 'users');
+    } catch (err) {
+      console.error('Export failed', err);
+      window.__showToast?.('Export failed.');
+    }
   };
 
   return (
@@ -2840,7 +2884,7 @@ function AccountUsersPage() {
               </select>
             </div>
           )}
-          <button className="export-button" onClick={() => exportToExcel(rows, exportColumns, isExisting ? 'existing-customers' : 'users')}>
+          <button className="export-button" onClick={handleExport}>
             <Download size={16} /> Export
           </button>
         </div>
@@ -2892,17 +2936,17 @@ function AccountUsersPage() {
               <div className="customer-table-row" key={row.id}>
                 {isExisting ? (
                   <>
-                    <span>{row.code || '—'}</span>
+                    <span>{row.code || 'â€”'}</span>
                     <div className="customer-info">
                       <span className="staff-avatar">{row.name?.[0] || 'C'}</span>
                       <div>
                         <strong>{row.name}</strong>
-                        <span>{row.client_id || '—'}</span>
+                        <span>{row.client_id || 'â€”'}</span>
                       </div>
                     </div>
-                    <span>{row.phone2 || '—'}</span>
-                    <span className="customer-place">{row.place || '—'}</span>
-                    <span className="customer-client">{row.super_code || '—'}</span>
+                    <span>{row.phone2 || 'â€”'}</span>
+                    <span className="customer-place">{row.place || 'â€”'}</span>
+                    <span className="customer-client">{row.super_code || 'â€”'}</span>
                     <span>{formatDate(row.synced_at)}</span>
                   </>
                 ) : (
@@ -3347,7 +3391,7 @@ function BannersPage() {
                 </div>
 
                 <div className="banner-card-foot">
-                  <span className="banner-card-order">Order #{b.order ?? '—'}</span>
+                  <span className="banner-card-order">Order #{b.order ?? 'â€”'}</span>
                   <span className="banner-card-actions">
                     {b.link_url && (
                       <a
@@ -3497,7 +3541,7 @@ function UserSelectDropdown({ selectedUser, onChange, disabled = false }) {
               onClick={() => { onChange(u); setOpen(false); }}
             >
               <span className="user-select-name">{u.name || 'Unnamed'}</span>
-              <span className="user-select-phone">{u.phone}{u.email ? ` • ${u.email}` : ''}</span>
+              <span className="user-select-phone">{u.phone}{u.email ? ` â€¢ ${u.email}` : ''}</span>
             </button>
           ))}
         </div>
@@ -3760,7 +3804,7 @@ function NotificationsPage() {
                   </div>
                   <p>{notification.body}</p>
                   <span>
-                    {notification.target_user ? `To: ${notification.target_user_name || 'User'} (${notification.target_user_phone || notification.target_user}) • ` : 'To: Audience • '}
+                    {notification.target_user ? `To: ${notification.target_user_name || 'User'} (${notification.target_user_phone || notification.target_user}) â€¢ ` : 'To: Audience â€¢ '}
                     {new Date(notification.sent_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                   </span>
                 </div>
@@ -4012,3 +4056,4 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />);
+
